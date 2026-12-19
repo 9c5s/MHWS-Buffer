@@ -11,7 +11,8 @@ local Module = ModuleBase:new("bow",
         unlimited_bladescale = false,
         always_critical_distance = false,
         unlimited_tracer_duration = false,
-        auto_dodge = false
+        auto_dodge = false,
+        auto_dodge_cancel = false
     }
 )
 
@@ -20,6 +21,8 @@ local HIT_SUCCESS, HIT_PASS = 0, 2 -- app.Hit.RESULT, PASS doesn't register the 
 local DAMAGE_TYPE_NONE, DAMAGE_TYPE_GESTURE = -1, 5 -- app.HitDef.DAMAGE_TYPE, GESTURE makes the hunter react to a nearby attack without being interrupted
 local CONDITION_NONE = 0 -- app.HitDef.CONDITION.NONE
 local DODGE_COMMAND_FIRST, DODGE_COMMAND_LAST = 7, 12 -- app.PlayerCommand.TYPE, DODGE to DODGE_RIGHT (which ones are used depends on the action)
+local CANCEL_DODGE = 3 -- Cancel index of app.motion_track.WpCancelBase._Dodge, the Charging Sidestep uses it too
+local LAYER_BASE = 0 -- app.AppActionDef.LAYER.BASE
 local PAD_DODGE = 7 -- app.PlayerKey.PAD.DODGE
 local STAMINA_BASIC_DODGE = 2 -- app.HunterStaminaUseTrigger.TYPE_Fixed.BASIC_DODGE, checked before every bow dodge including the Charging Sidestep
 local DODGE_START_FRAMES = 2 -- Invincibility starts at the end of the dodge's first frame, so hits are ignored until the next frame
@@ -27,6 +30,7 @@ local DODGE_START_FRAMES = 2 -- Invincibility starts at the end of the dodge's f
 -- Local variables
 local tetrad_shot_active = false
 local dodge_start_frames = 0
+local cancel_operation = nil -- Address of the app.cHunterOperation that should cancel into a dodge on its next command update
 
 -- Check if the hit is an attack from a monster or the environment that is worth dodging
 local function is_enemy_attack(hit)
@@ -42,6 +46,11 @@ local function is_enemy_attack(hit)
     return damage_type ~= DAMAGE_TYPE_NONE
 end
 
+-- Check if the current action can be canceled into a dodge, even if it's too early to do so
+local function has_dodge_command(operation, command)
+    return operation:call("containsCancelIndexInCurrentBTableNoLock(System.Int32, app.AppActionDef.LAYER, app.PlayerCommand.TYPE)", CANCEL_DODGE, LAYER_BASE, command)
+end
+
 -- Get the operation if a dodge input would be accepted right now, otherwise nil
 local function get_dodge_receiver(character)
     local operation = Utils.get_master_player_info():get_Controller():get_ControllerEntity():get_field("_Operation")
@@ -53,6 +62,7 @@ local function get_dodge_receiver(character)
     local commands = operation:get_CommandController()
     for command = DODGE_COMMAND_FIRST, DODGE_COMMAND_LAST do
         if commands:call("checkCancelMotion(System.Int32)", command) then return operation end
+        if Module.data.auto_dodge_cancel and has_dodge_command(operation, command) then return operation end
     end
     return nil
 end
@@ -65,6 +75,7 @@ local function press_dodge(operation)
     request:set_field("_OnTrigger", true)
     request:set_field("_On", true)
     operation:get_CommandController():call("requestAdditinalInput(app.PlayerDef.cAdditionalInputRequest)", request)
+    if Module.data.auto_dodge_cancel then cancel_operation = operation:get_address() end
 end
 
 -- Dodge the hit if possible, returns true if the hit should be ignored
@@ -195,6 +206,22 @@ function Module.create_hooks()
         if try_dodge(hit) then return sdk.to_ptr(HIT_PASS) end
         return retval
     end)
+
+    -- Auto Dodge, cancel the current action
+    sdk.hook(sdk.find_type_definition("app.cHunterOperation"):get_method("updateCommand"), function(args)
+        if not cancel_operation or sdk.to_int64(args[2]) ~= cancel_operation then return end
+        cancel_operation = nil
+        thread.get_hook_storage().operation = sdk.to_managed_object(args[2])
+    end, function(retval)
+        local operation = thread.get_hook_storage().operation
+        if not operation then return retval end
+        -- A dodge pressed too early is still a normal command, it's only missing from the cancel commands
+        local result = operation:get_CommandResult()
+        for command = DODGE_COMMAND_FIRST, DODGE_COMMAND_LAST do
+            if result:checkNormalCommand(command) then result:enableCancelCommand(command) end
+        end
+        return retval
+    end)
 end
 
 function Module:update_cached_modifications(managed)
@@ -256,6 +283,10 @@ function Module.add_ui()
 
     changed, Module.data.auto_dodge = imgui.checkbox(Language.get(languagePrefix .. "auto_dodge"), Module.data.auto_dodge)
     any_changed = any_changed or changed
+    if Module.data.auto_dodge then
+        changed, Module.data.auto_dodge_cancel = imgui.checkbox(Language.get(languagePrefix .. "auto_dodge_cancel"), Module.data.auto_dodge_cancel)
+        any_changed = any_changed or changed
+    end
 
     if any_changed then
         Module:update_cached_modifications()

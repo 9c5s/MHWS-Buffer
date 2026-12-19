@@ -310,7 +310,8 @@
         "max_trick_arrow_gauge": "3중 화살 게이지 최대",
         "always_critical_distance": "Always critical distance (*)",
         "unlimited_tracer_duration": "Unlimited tracer duration (*)",
-        "auto_dodge": "자동 회피"
+        "auto_dodge": "자동 회피",
+        "auto_dodge_cancel": "공격을 중단하고 자동 회피"
     },
 
     "light_bowgun": {

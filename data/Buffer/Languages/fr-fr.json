@@ -310,7 +310,8 @@
         "max_trick_arrow_gauge": "Jauge de flèches spéciales au max",
         "always_critical_distance": "Always critical distance (*)",
         "unlimited_tracer_duration": "Unlimited tracer duration (*)",
-        "auto_dodge": "Esquive automatique"
+        "auto_dodge": "Esquive automatique",
+        "auto_dodge_cancel": "Annuler les attaques pour esquiver automatiquement"
     },
 
     "light_bowgun": {

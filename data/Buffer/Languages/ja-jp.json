@@ -310,7 +310,8 @@
         "max_trick_arrow_gauge": "トリックアローゲージ最大",
         "always_critical_distance": "常にクリティカル距離",
         "unlimited_tracer_duration": "導ノ矢の持続時間無制限",
-        "auto_dodge": "自動回避"
+        "auto_dodge": "自動回避",
+        "auto_dodge_cancel": "攻撃を中断して自動回避"
     },
 
     "light_bowgun": {

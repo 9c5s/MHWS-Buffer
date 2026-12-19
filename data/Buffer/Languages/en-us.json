@@ -309,7 +309,8 @@
         "max_trick_arrow_gauge": "Max trick arrow gauge",
         "always_critical_distance": "Always critical distance",
         "unlimited_tracer_duration": "Unlimited tracer duration",
-        "auto_dodge": "Auto dodge"
+        "auto_dodge": "Auto dodge",
+        "auto_dodge_cancel": "Cancel attacks to auto dodge"
     },
 
     "light_bowgun": {

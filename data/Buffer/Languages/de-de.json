@@ -310,7 +310,8 @@
         "max_trick_arrow_gauge": "Max Trick Pfeilstaerke",
         "always_critical_distance": "Always critical distance (*)",
         "unlimited_tracer_duration": "Unlimited tracer duration (*)",
-        "auto_dodge": "Automatisches Ausweichen"
+        "auto_dodge": "Automatisches Ausweichen",
+        "auto_dodge_cancel": "Angriffe für automatisches Ausweichen abbrechen"
     },
 
     "light_bowgun": {
