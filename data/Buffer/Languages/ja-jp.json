@@ -309,7 +309,8 @@
         "unlimited_bladescale": "無限刃鱗増装",
         "max_trick_arrow_gauge": "トリックアローゲージ最大",
         "always_critical_distance": "常にクリティカル距離",
-        "unlimited_tracer_duration": "導ノ矢の持続時間無制限"
+        "unlimited_tracer_duration": "導ノ矢の持続時間無制限",
+        "auto_dodge": "自動回避"
     },
 
     "light_bowgun": {

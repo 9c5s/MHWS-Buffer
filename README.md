@@ -58,7 +58,7 @@ Supercharge gameplay with max health, stamina, invincibility, instant cooldowns,
 - **Switch Axe** – Max charge, Max sword charge, Powered axe  
 - **Charge Blade** – Max phials, Overcharge phials, Shield/Sword/Axe enhancements  
 - **Insect Glaive** – Kinsect power/speed/recovery, Unlimited stamina, Fast charge, Extracts, Infinite air attacks, Unrestricted charge  
-- **Bow** – Charge level, All arrow types, Unlimited bottles, Tetrid shot support, Max trick arrow gauge, Bladescale support  
+- **Bow** – Charge level, All arrow types, Unlimited bottles, Tetrid shot support, Max trick arrow gauge, Bladescale support, Auto dodge  
 - **Light Bowgun** – Max special ammo, Max rapid shot, Max eagle shot, Unlimited ammo, No reload/recoil/knockback, Shell level adjustment, Bladescale support  
 - **Heavy Bowgun** – Max special ammo, Max wyvern howl, Max gatling hits, Unlimited ammo, No reload/recoil/knockback, Shell level adjustment, Bladescale support  
 

@@ -309,7 +309,8 @@
         "unlimited_bladescale": "Frascos Filoescama ilimitados",
         "max_trick_arrow_gauge": "Medidor de flecha truco al máximo",
         "always_critical_distance": "Always critical distance (*)",
-        "unlimited_tracer_duration": "Unlimited tracer duration (*)"
+        "unlimited_tracer_duration": "Unlimited tracer duration (*)",
+        "auto_dodge": "Esquiva automática"
     },
 
     "light_bowgun": {

@@ -309,7 +309,8 @@
         "unlimited_bladescale": "无限刃鳞瓶",
         "max_trick_arrow_gauge": "巧工箭槽全满",
         "always_critical_distance": "Always critical distance (*)",
-        "unlimited_tracer_duration": "Unlimited tracer duration (*)"
+        "unlimited_tracer_duration": "Unlimited tracer duration (*)",
+        "auto_dodge": "自动回避"
     },
 
     "light_bowgun": {
