@@ -250,7 +250,9 @@
         "title": "Langschwert",
         "aura_level": "Aura level",
         "max_aura_gauge": "Maximale Auraanzeige",
-        "max_spirit_gauge": "Max spirituelle Pegel"
+        "max_spirit_gauge": "Max spirituelle Pegel",
+        "auto_counter": "Automatischer Konter",
+        "auto_counter_cancel": "Angriffe für automatischen Konter abbrechen"
     },
 
     "insect_glaive": {

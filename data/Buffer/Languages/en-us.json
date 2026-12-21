@@ -249,7 +249,9 @@
         "title": "Long Sword",
         "aura_level": "Aura level",
         "max_aura_gauge": "Max aura gauge",
-        "max_spirit_gauge": "Max spirit gauge"
+        "max_spirit_gauge": "Max spirit gauge",
+        "auto_counter": "Auto counter",
+        "auto_counter_cancel": "Cancel attacks to auto counter"
     },
 
     "insect_glaive": {

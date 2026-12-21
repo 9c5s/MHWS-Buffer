@@ -250,7 +250,9 @@
         "title": "太刀",
         "aura_level": "練気レベル",
         "max_aura_gauge": "練気ゲージ最大",
-        "max_spirit_gauge": "気刃ゲージ最大"
+        "max_spirit_gauge": "気刃ゲージ最大",
+        "auto_counter": "自動カウンター",
+        "auto_counter_cancel": "攻撃を中断して自動カウンター"
     },
 
     "insect_glaive": {

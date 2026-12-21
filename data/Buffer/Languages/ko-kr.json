@@ -250,7 +250,9 @@
         "title": "태도",
         "aura_level": "연기 게이지 레벨",
         "max_aura_gauge": "연기 게이지 최대",
-        "max_spirit_gauge": "코팅 레벨 최대"
+        "max_spirit_gauge": "코팅 레벨 최대",
+        "auto_counter": "자동 카운터",
+        "auto_counter_cancel": "공격을 중단하고 자동 카운터"
     },
 
     "insect_glaive": {

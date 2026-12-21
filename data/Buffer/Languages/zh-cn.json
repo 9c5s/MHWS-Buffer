@@ -250,7 +250,9 @@
         "title": "太刀",
         "aura_level": "气刃等级",
         "max_aura_gauge": "最大气刃槽",
-        "max_spirit_gauge": "最大练气槽"
+        "max_spirit_gauge": "最大练气槽",
+        "auto_counter": "自动反击",
+        "auto_counter_cancel": "取消攻击以自动反击"
     },
 
     "insect_glaive": {

@@ -119,6 +119,13 @@ function Module.add_ui()
     changed, Module.data.max_spirit_gauge = imgui.checkbox(Language.get(languagePrefix .. "max_spirit_gauge"), Module.data.max_spirit_gauge)
     any_changed = any_changed or changed
 
+    changed, Module.data.auto_counter = imgui.checkbox(Language.get(languagePrefix .. "auto_counter"), Module.data.auto_counter)
+    any_changed = any_changed or changed
+    if Module.data.auto_counter then
+        changed, Module.data.auto_counter_cancel = imgui.checkbox(Language.get(languagePrefix .. "auto_counter_cancel"), Module.data.auto_counter_cancel)
+        any_changed = any_changed or changed
+    end
+
     return any_changed
 end
 

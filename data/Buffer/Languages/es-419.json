@@ -250,7 +250,9 @@
         "title": "Espada Larga",
         "aura_level": "Nivel de aura",
         "max_aura_gauge": "Medidor de aura máximo",
-        "max_spirit_gauge": "Medidor espiritual máximo"
+        "max_spirit_gauge": "Medidor espiritual máximo",
+        "auto_counter": "Contraataque automático",
+        "auto_counter_cancel": "Cancelar ataques para contraatacar automáticamente"
     },
 
     "insect_glaive": {

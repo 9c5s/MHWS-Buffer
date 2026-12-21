@@ -250,7 +250,9 @@
         "title": "Épée longue",
         "aura_level": "Niveau d'aura",
         "max_aura_gauge": "Jauge d'aura au max",
-        "max_spirit_gauge": "Jauge d'esprit au max"
+        "max_spirit_gauge": "Jauge d'esprit au max",
+        "auto_counter": "Contre automatique",
+        "auto_counter_cancel": "Annuler les attaques pour contrer automatiquement"
     },
 
     "insect_glaive": {
