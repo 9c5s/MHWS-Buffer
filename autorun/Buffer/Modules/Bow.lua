@@ -67,7 +67,7 @@ local function get_dodge_receiver(character)
     return nil
 end
 
--- Add a single press of the dodge button, the game picks a Charging Sidestep while aiming and a normal dodge otherwise
+-- Add a single press of the dodge button, the game picks the dodge and its direction
 local function press_dodge(operation)
     local request = sdk.create_instance("app.PlayerDef.cAdditionalInputRequest")
     request:call(".ctor")
