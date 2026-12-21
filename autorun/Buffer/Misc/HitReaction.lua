@@ -13,10 +13,14 @@ local LAYER_BASE = 0 -- app.AppActionDef.LAYER.BASE
 local PAD_DODGE = 7 -- app.PlayerKey.PAD.DODGE
 local STAMINA_BASIC_DODGE = 2 -- app.HunterStaminaUseTrigger.TYPE_Fixed.BASIC_DODGE, checked before every weapon dodge
 local START_FRAMES = 2 -- Invincibility starts at the end of the move's first frame, so hits are ignored until the next frame
+local MAX_ATTEMPTS = 2 -- Requests in a row that can ignore hits without the move starting
+local RETRY_SECONDS = 0.15 -- A move protects the hunter for longer than this once it starts, so a request made sooner means the last move didn't start
 
 local weapons = {} -- Registered weapons by app.WeaponDef.TYPE
 local hooks_created = false
 local ignoring = nil -- The requested move while hits are ignored: { operation = address, move = table, start_time = number, updates = number }
+local stop_time = -math.huge -- When hits stopped being ignored
+local attempts = 0
 
 -- Check if the hit is an attack from a monster or the environment that is worth reacting to
 local function is_enemy_attack(hit)
@@ -44,6 +48,10 @@ local function start_move(character, weapon)
     local move = weapon.select_move(character, operation)
     if not move then return false end
 
+    local is_retry = os.clock() - stop_time < RETRY_SECONDS
+    if is_retry and attempts >= MAX_ATTEMPTS then return false end
+    attempts = is_retry and attempts + 1 or 1
+
     if move.start then move.start(operation) end
     ignoring = { operation = operation:get_address(), move = move, start_time = os.clock(), updates = 0 }
     return true
@@ -59,19 +67,21 @@ local function try_react(hit)
     return start_move(character, weapons[character:get_WeaponType()])
 end
 
+local function stop_ignoring()
+    ignoring = nil
+    stop_time = os.clock()
+end
+
 -- Apply the requested move on its first command update, and stop ignoring hits once it has started
 local function update_move(operation)
     local character = Utils.get_master_character()
-    if not character then
-        ignoring = nil
-        return
-    end
+    if not character then return stop_ignoring() end
 
     ignoring.updates = ignoring.updates + 1
     if ignoring.updates == 1 then ignoring.move.apply(character, operation) end
     if ignoring.updates < START_FRAMES then return end
     local keep_ignoring = ignoring.move.keep_ignoring
-    if not keep_ignoring or not keep_ignoring(character, os.clock() - ignoring.start_time) then ignoring = nil end
+    if not keep_ignoring or not keep_ignoring(character, os.clock() - ignoring.start_time) then stop_ignoring() end
 end
 
 local function create_hooks()
