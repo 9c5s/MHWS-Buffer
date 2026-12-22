@@ -13,15 +13,19 @@ local Module = ModuleBase:new("long_sword", {
 
 local WEAPON_LONG_SWORD = 3 -- app.WeaponDef.TYPE.TACHI
 local AURA_RED = 4 -- app.Wp03Def.AURA_LEVEL.RED
+local SPIRIT_ROUNDSLASH = 13 -- Action index in category 2
 local IAI_LIMIT_SECONDS = 0.1 -- The Iai Spirit Slash's counter hitbox appears after a frame, this stops ignoring hits if it never does
 
 local counter_hitbox_seen = false
 
--- Check if a Foresight Slash would counter, this is the same condition the game checks when it starts
+-- Check if a Foresight Slash would start and counter, these conditions aren't part of the command so has_command and is_accepted ignore them
 local function can_foresight_counter(character)
     local handling = character:get_WeaponHandling()
     local spirit_gauge = handling:call("get_RenkiGauge"):get_field("_Value")
     if handling:call("get_AuraLevel") == AURA_RED then return spirit_gauge > 0 end
+    -- A Spirit Roundslash can only be followed by a Foresight Slash with a red aura
+    local action = character:get_BaseActionController():get_CurrentActionID()
+    if action._Category == 2 and action._Index == SPIRIT_ROUNDSLASH then return false end
     return spirit_gauge > 0 or handling:call("isPreRedAura")
 end
 
