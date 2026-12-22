@@ -15,9 +15,11 @@ local WEAPON_LONG_SWORD = 3 -- app.WeaponDef.TYPE.TACHI
 local AURA_RED = 4 -- app.Wp03Def.AURA_LEVEL.RED
 local SPIRIT_ROUNDSLASH = 13 -- Action index in category 2
 local IAI_LIMIT_SECONDS = 0.1 -- The Iai Spirit Slash's counter hitbox appears after a frame, this stops ignoring hits if it never does
+local FORESIGHT_HITBOX_SECONDS = 0.5 -- The game creates its own counter hitbox within this time of a Foresight Slash, and another one can't start this soon
 
 local counter_hitbox_seen = false
-local foresight_requested = false -- True until the requested Foresight Slash updates, or fails to start
+local foresight_time = -math.huge -- When the last Foresight Slash was requested
+local foresight_hitbox_created = false
 
 -- Check if a Foresight Slash would start and counter, these conditions aren't part of the command so has_command and is_accepted ignore them
 local function can_foresight_counter(character)
@@ -40,23 +42,19 @@ local function is_waiting_for_iai_hitbox(character, seconds)
     return true
 end
 
--- The counter hitbox of a Foresight Slash with a red aura appears too late for quick attacks, so create it when the action first updates
-local function create_foresight_hitbox(action_address)
+-- The counter hitbox of a Foresight Slash with a red aura appears too late for quick attacks, so create it on the action's first update instead
+local function update_foresight_hitbox(action_address)
+    if os.clock() - foresight_time > FORESIGHT_HITBOX_SECONDS then return end
     local character = Utils.get_master_character()
     if not character or character:get_BaseActionController():get_CurrentAction():get_address() ~= action_address then return end
-    foresight_requested = false
-    character:get_field("_HunterMotionSupporter"):get_field("_BaseBasicMotionSeq"):set_field("_ActionTrg1", true)
-end
-
--- A Foresight Slash is invincible once it starts, so there's no need to keep ignoring hits
-local function finish_foresight_request()
-    foresight_requested = false
-    return false
+    -- The game creates a hitbox when this is true, a second one would counter the same attack again
+    character:get_field("_HunterMotionSupporter"):get_field("_BaseBasicMotionSeq"):set_field("_ActionTrg1", not foresight_hitbox_created)
+    foresight_hitbox_created = true
 end
 
 -- command is an app.PlayerCommand.TYPE, cancel_index is from app.motion_track.Wp03Cancel
 local IAI_SPIRIT_SLASH = { command = 27, cancel_index = 30, can_counter = function() return true end, keep_ignoring = is_waiting_for_iai_hitbox }
-local FORESIGHT_SLASH = { command = 32, cancel_index = 16, can_counter = can_foresight_counter, keep_ignoring = finish_foresight_request }
+local FORESIGHT_SLASH = { command = 32, cancel_index = 16, can_counter = can_foresight_counter }
 
 -- Get the counter that can be used in the current action, otherwise nil
 local function get_counter(character, operation)
@@ -78,7 +76,7 @@ local function select_move(character, operation)
             -- The action might have changed since the hit, and accepting a command doesn't check it
             if get_counter(current_character, current_operation) ~= counter then return end
             current_operation:get_CommandResult():enableCancelCommand(counter.command)
-            foresight_requested = counter == FORESIGHT_SLASH
+            if counter == FORESIGHT_SLASH then foresight_time, foresight_hitbox_created = os.clock(), false end
         end,
         keep_ignoring = counter.keep_ignoring
     }
@@ -120,7 +118,7 @@ function Module.create_hooks()
     end)
 
     sdk.hook(sdk.find_type_definition("app.Wp03Action.cMikiriSlash"):get_method("doUpdate"), function(args)
-        if foresight_requested then create_foresight_hitbox(sdk.to_int64(args[2])) end
+        update_foresight_hitbox(sdk.to_int64(args[2]))
     end)
 
     -- Auto Counter, the weapon counts as sheathed at the end of a Spirit Roundslash so that isn't checked
