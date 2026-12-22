@@ -1,7 +1,6 @@
 local ModuleBase = require("Buffer.Misc.ModuleBase")
 local Language = require("Buffer.Misc.Language")
 local Utils = require("Buffer.Misc.Utils")
-local HitReaction = require("Buffer.Misc.HitReaction")
 
 local Module = ModuleBase:new("bow", 
     {
@@ -11,13 +10,9 @@ local Module = ModuleBase:new("bow",
         max_trick_arrow_gauge = false,
         unlimited_bladescale = false,
         always_critical_distance = false,
-        unlimited_tracer_duration = false,
-        auto_dodge = false,
-        auto_dodge_cancel = false
+        unlimited_tracer_duration = false
     }
 )
-
-local WEAPON_BOW = 11 -- app.WeaponDef.TYPE.BOW
 
 -- Local variables
 local tetrad_shot_active = false
@@ -116,12 +111,6 @@ function Module.create_hooks()
         life_timer:set_field("_Timer", 0.0)
         shell:set_field("_LifeTimer", life_timer)
     end)
-
-    -- Auto Dodge
-    HitReaction.register(WEAPON_BOW, HitReaction.new_dodge({
-        is_enabled = function(character) return Module.data.auto_dodge and character:get_IsWeaponOn() end,
-        cancels_attacks = function() return Module.data.auto_dodge_cancel end
-    }))
 end
 
 function Module:update_cached_modifications(managed)
@@ -181,13 +170,6 @@ function Module.add_ui()
 
     changed, Module.data.unlimited_tracer_duration = imgui.checkbox(Language.get(languagePrefix .. "unlimited_tracer_duration"), Module.data.unlimited_tracer_duration)
     any_changed = any_changed or changed
-
-    changed, Module.data.auto_dodge = imgui.checkbox(Language.get(languagePrefix .. "auto_dodge"), Module.data.auto_dodge)
-    any_changed = any_changed or changed
-    if Module.data.auto_dodge then
-        changed, Module.data.auto_dodge_cancel = imgui.checkbox(Language.get(languagePrefix .. "auto_dodge_cancel"), Module.data.auto_dodge_cancel)
-        any_changed = any_changed or changed
-    end
 
     if any_changed then
         Module:update_cached_modifications()

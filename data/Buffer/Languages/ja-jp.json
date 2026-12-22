@@ -169,6 +169,8 @@
         },
         "invincible": "無敵",
         "invincible_tooltip": "ダメージ、ノックバック、ひるみ、状態異常を受けません。",
+        "auto_dodge": "自動回避",
+        "auto_dodge_cancel": "攻撃を中断して自動回避",
         "unlimited_sharpness": "斬れ味無限",
         "unlimited_consumables": "消費アイテム無限",
         "unlimited_slingers": "スリンガー弾無限",
@@ -241,9 +243,7 @@
     "dual_blades": {
         "title": "双剣",
         "demon_gauge": "鬼人ゲージ最大",
-        "demon_boost": "鬼人強化を発動",
-        "auto_dodge": "自動回避",
-        "auto_dodge_cancel": "攻撃を中断して自動回避"
+        "demon_boost": "鬼人強化を発動"
     },
 
     "long_sword": {
@@ -313,9 +313,7 @@
         "unlimited_bladescale": "無限刃鱗増装",
         "max_trick_arrow_gauge": "トリックアローゲージ最大",
         "always_critical_distance": "常にクリティカル距離",
-        "unlimited_tracer_duration": "導ノ矢の持続時間無制限",
-        "auto_dodge": "自動回避",
-        "auto_dodge_cancel": "攻撃を中断して自動回避"
+        "unlimited_tracer_duration": "導ノ矢の持続時間無制限"
     },
 
     "light_bowgun": {

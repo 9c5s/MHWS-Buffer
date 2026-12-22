@@ -169,6 +169,8 @@
         },
         "invincible": "无敌",
         "invincible_tooltip": "免疫所有伤害、击退、硬直和异常状态。",
+        "auto_dodge": "自动回避",
+        "auto_dodge_cancel": "取消攻击以自动回避",
         "unlimited_sharpness": "无限锋利度",
         "unlimited_consumables": "无限消耗品",
         "unlimited_slingers": "无限投射器弹药",
@@ -241,9 +243,7 @@
     "dual_blades": {
         "title": "双剑",
         "demon_gauge": "鬼人槽全满",
-        "demon_boost": "激活鬼人闪身",
-        "auto_dodge": "自动回避",
-        "auto_dodge_cancel": "取消攻击以自动回避"
+        "demon_boost": "激活鬼人闪身"
     },
 
     "long_sword": {
@@ -313,9 +313,7 @@
         "unlimited_bladescale": "无限刃鳞瓶",
         "max_trick_arrow_gauge": "巧工箭槽全满",
         "always_critical_distance": "Always critical distance (*)",
-        "unlimited_tracer_duration": "Unlimited tracer duration (*)",
-        "auto_dodge": "自动回避",
-        "auto_dodge_cancel": "取消攻击以自动回避"
+        "unlimited_tracer_duration": "Unlimited tracer duration (*)"
     },
 
     "light_bowgun": {

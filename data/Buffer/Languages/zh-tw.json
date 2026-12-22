@@ -169,6 +169,8 @@
         },
         "invincible": "無敵",
         "invincible_tooltip": "你不會受到任何傷害、擊退、畏縮，或被任何異常狀態影響",
+        "auto_dodge": "自動迴避",
+        "auto_dodge_cancel": "取消攻擊以自動迴避",
         "unlimited_sharpness": "無限鋒利度",
         "unlimited_consumables": "無限消耗品",
         "unlimited_slingers": "無限彈藥",
@@ -241,9 +243,7 @@
     "dual_blades": {
         "title": "雙刀",
         "demon_gauge": "滿鬼人計量表",
-        "demon_boost": "鬼人閃身狀態",
-        "auto_dodge": "自動迴避",
-        "auto_dodge_cancel": "取消攻擊以自動迴避"
+        "demon_boost": "鬼人閃身狀態"
     },
 
     "long_sword": {
@@ -313,9 +313,7 @@
         "unlimited_bladescale": "Unlimited bladescale bottles (*)",
         "max_trick_arrow_gauge": "無限特殊箭計量表",
         "always_critical_distance": "Always critical distance (*)",
-        "unlimited_tracer_duration": "Unlimited tracer duration (*)",
-        "auto_dodge": "自動迴避",
-        "auto_dodge_cancel": "取消攻擊以自動迴避"
+        "unlimited_tracer_duration": "Unlimited tracer duration (*)"
     },
 
     "light_bowgun": {

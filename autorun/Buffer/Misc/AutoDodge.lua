@@ -1,0 +1,106 @@
+local HitReaction = require("Buffer.Misc.HitReaction")
+
+--- AutoDodge
+--- Reacts to hits with the dodge of the equipped weapon
+local AutoDodge = {}
+
+local DODGE_COMMAND_FIRST, DODGE_COMMAND_LAST = 7, 12 -- app.PlayerCommand.TYPE, DODGE to DODGE_RIGHT (which ones are used depends on the action)
+local CANCEL_DODGE = 3 -- Cancel index of app.motion_track.WpCancelBase._Dodge, shared by every weapon dodge
+local PAD_DODGE = 7 -- app.PlayerKey.PAD.DODGE
+local STAMINA_BASIC_DODGE, STAMINA_STEP_DODGE = 2, 3 -- app.HunterStaminaUseTrigger.TYPE_Fixed
+local WEAPON_LANCE, WEAPON_SWITCH_AXE, WEAPON_HEAVY_BOWGUN, WEAPON_LIGHT_BOWGUN = 6, 8, 12, 13 -- app.WeaponDef.TYPE
+local SWITCH_AXE_SWORD_MODE = 1 -- app.Wp08Def.MODE.SWORD
+local BOWGUN_CAN_STEP = 22 -- app.WeaponDef.CONTINUE_FLAG.WPGUN_CAN_STEP_DODGE
+
+-- Actions ("category:index") by app.WeaponDef.TYPE
+local COUNTERS = { -- A hit makes these counter while _ActionFlag1 is set
+    [0] = { ["2:15"] = true, ["2:17"] = true }, -- Great Sword tackles
+    [5] = { ["2:21"] = true, ["2:22"] = true, ["2:23"] = true }, -- Hunting Horn hilt stabs
+    [WEAPON_SWITCH_AXE] = { ["2:31"] = true } -- Counter rising slash
+}
+local SLIDES = { -- The game doesn't check stamina when dodging out of these
+    [1] = { ["2:40"] = true, ["2:41"] = true, ["2:42"] = true, ["2:43"] = true, ["2:44"] = true, ["2:45"] = true, ["2:46"] = true },
+    [2] = { ["2:35"] = true, ["2:39"] = true },
+    [7] = { ["1:7"] = true, ["2:61"] = true, ["2:62"] = true, ["2:63"] = true, ["2:64"] = true },
+    [9] = { ["2:51"] = true, ["2:52"] = true, ["2:53"] = true, ["2:54"] = true, ["2:55"] = true, ["2:56"] = true }
+}
+
+local function is_in_action(character, actions_by_weapon)
+    local actions = actions_by_weapon[character:get_WeaponType()]
+    if not actions then return false end
+    local action = character:get_BaseActionController():get_CurrentActionID()
+    return actions[string.format("%d:%d", action._Category, action._Index)] == true
+end
+
+local function is_countering(character)
+    return is_in_action(character, COUNTERS)
+        and character:get_field("_HunterMotionSupporter"):get_field("_BaseBasicMotionSeq"):get_field("_ActionFlag1")
+end
+
+-- Get the stamina use the game checks before a dodge, nil if it doesn't check
+local function get_stamina_use(character)
+    local weapon_type = character:get_WeaponType()
+    if weapon_type == WEAPON_LANCE then return STAMINA_STEP_DODGE end
+    if weapon_type == WEAPON_HEAVY_BOWGUN or weapon_type == WEAPON_LIGHT_BOWGUN then
+        local can_step = character:call("checkWeaponContinueFlag(app.WeaponDef.CONTINUE_FLAG)", BOWGUN_CAN_STEP)
+        return can_step and STAMINA_STEP_DODGE or STAMINA_BASIC_DODGE
+    end
+    if weapon_type == WEAPON_SWITCH_AXE and character:get_WeaponHandling():call("get_Mode") == SWITCH_AXE_SWORD_MODE then return nil end
+    if is_in_action(character, SLIDES) then return nil end
+    return STAMINA_BASIC_DODGE
+end
+
+local function has_stamina(character)
+    local use = get_stamina_use(character)
+    return not use or character:get_HunterStamina():call("checkStaminaEnough(app.HunterStaminaUseTrigger.TYPE_Fixed)", use)
+end
+
+-- Add a single press of the dodge button, the game picks the dodge and its direction
+local function press_dodge(operation)
+    local request = sdk.create_instance("app.PlayerDef.cAdditionalInputRequest")
+    request:call(".ctor")
+    request:set_field("_Pad", PAD_DODGE)
+    request:set_field("_OnTrigger", true)
+    request:set_field("_On", true)
+    operation:get_CommandController():call("requestAdditinalInput(app.PlayerDef.cAdditionalInputRequest)", request)
+end
+
+-- Cancel the current action into the pressed dodge
+local function cancel_into_dodge(operation)
+    -- A dodge pressed too early is still a normal command, it's only missing from the cancel commands
+    local result = operation:get_CommandResult()
+    for command = DODGE_COMMAND_FIRST, DODGE_COMMAND_LAST do
+        if result:checkNormalCommand(command) then result:enableCancelCommand(command) end
+    end
+end
+
+--- Create the reaction, to pass to HitReaction.register
+--- @param options table { is_enabled = function() -> boolean, cancels_attacks = function() -> boolean }
+--- @return table reaction
+function AutoDodge.new(options)
+    local function can_dodge(character, operation)
+        if is_countering(character) or not has_stamina(character) then return false end
+        for command = DODGE_COMMAND_FIRST, DODGE_COMMAND_LAST do
+            if HitReaction.is_accepted(operation, command) then return true end
+            if options.cancels_attacks() and HitReaction.has_command(operation, CANCEL_DODGE, command) then return true end
+        end
+        return false
+    end
+
+    local dodge = {
+        start = press_dodge,
+        apply = function(_, operation)
+            if options.cancels_attacks() then cancel_into_dodge(operation) end
+        end
+    }
+
+    return {
+        is_enabled = function(character) return options.is_enabled() and character:get_IsWeaponOn() end,
+        select_move = function(character, operation)
+            if can_dodge(character, operation) then return dodge end
+            return nil
+        end
+    }
+end
+
+return AutoDodge

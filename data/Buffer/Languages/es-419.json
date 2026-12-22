@@ -169,6 +169,8 @@
         },
         "invincible": "Invencible",
         "invincible_tooltip": "No recibirás ningún daño, ni sufrirás retroceso, ni te estremecerás, ni serás afectado por ningún estado alterado.",
+        "auto_dodge": "Esquiva automática",
+        "auto_dodge_cancel": "Cancelar ataques para esquivar automáticamente",
         "unlimited_sharpness": "Filo ilimitado",
         "unlimited_consumables": "Consumibles ilimitados",
         "unlimited_slingers": "Munición de eslinga ilimitada",
@@ -241,9 +243,7 @@
     "dual_blades": {
         "title": "Espadas Dobles",
         "demon_gauge": "Medidor de modo demoníaco lleno",
-        "demon_boost": "Modo demoníaco ilimitado",
-        "auto_dodge": "Esquiva automática",
-        "auto_dodge_cancel": "Cancelar ataques para esquivar automáticamente"
+        "demon_boost": "Modo demoníaco ilimitado"
     },
 
     "long_sword": {
@@ -313,9 +313,7 @@
         "unlimited_bladescale": "Frascos Filoescama ilimitados",
         "max_trick_arrow_gauge": "Medidor de flecha truco al máximo",
         "always_critical_distance": "Always critical distance (*)",
-        "unlimited_tracer_duration": "Unlimited tracer duration (*)",
-        "auto_dodge": "Esquiva automática",
-        "auto_dodge_cancel": "Cancelar ataques para esquivar automáticamente"
+        "unlimited_tracer_duration": "Unlimited tracer duration (*)"
     },
 
     "light_bowgun": {

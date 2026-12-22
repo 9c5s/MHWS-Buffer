@@ -168,6 +168,8 @@
         },
         "invincible": "Invincible",
         "invincible_tooltip": "You will not take any damage, knockback, flinch, or be affected by any status ailments.",
+        "auto_dodge": "Auto dodge",
+        "auto_dodge_cancel": "Cancel attacks to auto dodge",
         "unlimited_sharpness": "Unlimited Sharpness",
         "unlimited_consumables": "Unlimited Consumables",
         "unlimited_slingers": "Unlimited Slinger Ammo",
@@ -240,9 +242,7 @@
     "dual_blades": {
         "title": "Dual Blades",
         "demon_gauge": "Full demon guage",
-        "demon_boost": "Activate demon boost",
-        "auto_dodge": "Auto dodge",
-        "auto_dodge_cancel": "Cancel attacks to auto dodge"
+        "demon_boost": "Activate demon boost"
     },
 
     "long_sword": {
@@ -312,9 +312,7 @@
         "unlimited_bladescale": "Unlimited bladescale bottles",
         "max_trick_arrow_gauge": "Max trick arrow gauge",
         "always_critical_distance": "Always critical distance",
-        "unlimited_tracer_duration": "Unlimited tracer duration",
-        "auto_dodge": "Auto dodge",
-        "auto_dodge_cancel": "Cancel attacks to auto dodge"
+        "unlimited_tracer_duration": "Unlimited tracer duration"
     },
 
     "light_bowgun": {

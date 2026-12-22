@@ -169,6 +169,8 @@
         },
         "invincible": "Unverwundbar",
         "invincible_tooltip": "Unverwundbar gegen Schaden, aber nicht gegen Sturzschaden.",
+        "auto_dodge": "Automatisches Ausweichen",
+        "auto_dodge_cancel": "Angriffe für automatisches Ausweichen abbrechen",
         "unlimited_sharpness": "Unbegrenzte Schaerfe",
         "unlimited_consumables": "Unbegrenzte Verbrauchsmaterialien",
         "unlimited_slingers": "Unbegrenzte Schleudermunition",
@@ -241,9 +243,7 @@
     "dual_blades": {
         "title": "Doppelklingen",
         "demon_gauge": "Volle Daemonenverstaerkung",
-        "demon_boost": "Daemonenverstaerkung aktivieren",
-        "auto_dodge": "Automatisches Ausweichen",
-        "auto_dodge_cancel": "Angriffe für automatisches Ausweichen abbrechen"
+        "demon_boost": "Daemonenverstaerkung aktivieren"
     },
 
     "long_sword": {
@@ -313,9 +313,7 @@
         "unlimited_bladescale": "Unbegrenzte Anzahl an Bladescale-Flaschen",
         "max_trick_arrow_gauge": "Max Trick Pfeilstaerke",
         "always_critical_distance": "Always critical distance (*)",
-        "unlimited_tracer_duration": "Unlimited tracer duration (*)",
-        "auto_dodge": "Automatisches Ausweichen",
-        "auto_dodge_cancel": "Angriffe für automatisches Ausweichen abbrechen"
+        "unlimited_tracer_duration": "Unlimited tracer duration (*)"
     },
 
     "light_bowgun": {

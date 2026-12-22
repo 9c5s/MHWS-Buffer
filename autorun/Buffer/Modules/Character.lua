@@ -1,6 +1,8 @@
 local ModuleBase = require("Buffer.Misc.ModuleBase")
 local Language = require("Buffer.Misc.Language")
 local Utils = require("Buffer.Misc.Utils")
+local HitReaction = require("Buffer.Misc.HitReaction")
+local AutoDodge = require("Buffer.Misc.AutoDodge")
 
 local Module = ModuleBase:new("character", {
     health = {
@@ -86,6 +88,8 @@ local Module = ModuleBase:new("character", {
         unlimited_timer = false
     },
     invincible = false,
+    auto_dodge = false,
+    auto_dodge_cancel = false,
     unlimited_sharpness = false,
     unlimited_consumables = false,
     unlimited_slingers = false,
@@ -615,6 +619,12 @@ function Module.create_hooks()
         end
     end)
 
+    -- Auto Dodge
+    HitReaction.register(HitReaction.ANY_WEAPON, AutoDodge.new({
+        is_enabled = function() return Module.data.auto_dodge end,
+        cancels_attacks = function() return Module.data.auto_dodge_cancel end
+    }))
+
 end
 
 function Module.add_ui()
@@ -870,6 +880,13 @@ function Module.add_ui()
         changed, Module.data.invincible = imgui.checkbox(Language.get(languagePrefix .. "invincible"), Module.data.invincible)
         Utils.tooltip(Language.get(languagePrefix .. "invincible_tooltip"))
         any_changed = any_changed or changed
+
+        changed, Module.data.auto_dodge = imgui.checkbox(Language.get(languagePrefix .. "auto_dodge"), Module.data.auto_dodge)
+        any_changed = any_changed or changed
+        if Module.data.auto_dodge then
+            changed, Module.data.auto_dodge_cancel = imgui.checkbox(Language.get(languagePrefix .. "auto_dodge_cancel"), Module.data.auto_dodge_cancel)
+            any_changed = any_changed or changed
+        end
 
         changed, Module.data.unlimited_sharpness = imgui.checkbox(Language.get(languagePrefix .. "unlimited_sharpness"), Module.data.unlimited_sharpness)
         any_changed = any_changed or changed

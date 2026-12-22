@@ -169,6 +169,8 @@
         },
         "invincible": "무적",
         "invincible_tooltip": "공격 피해, 움츠리기, 움찔, 상태 이상을 받지 않습니다.",
+        "auto_dodge": "자동 회피",
+        "auto_dodge_cancel": "공격을 중단하고 자동 회피",
         "unlimited_sharpness": "예리도 무한",
         "unlimited_consumables": "소비 아이템 무한",
         "unlimited_slingers": "슬링어 탄약 무한",
@@ -241,9 +243,7 @@
     "dual_blades": {
         "title": "쌍검",
         "demon_gauge": "귀인화 게이지 최대",
-        "demon_boost": "귀인 강화 발동",
-        "auto_dodge": "자동 회피",
-        "auto_dodge_cancel": "공격을 중단하고 자동 회피"
+        "demon_boost": "귀인 강화 발동"
     },
 
     "long_sword": {
@@ -313,9 +313,7 @@
         "unlimited_bladescale": "칼날비늘 병 무제한",
         "max_trick_arrow_gauge": "3중 화살 게이지 최대",
         "always_critical_distance": "Always critical distance (*)",
-        "unlimited_tracer_duration": "Unlimited tracer duration (*)",
-        "auto_dodge": "자동 회피",
-        "auto_dodge_cancel": "공격을 중단하고 자동 회피"
+        "unlimited_tracer_duration": "Unlimited tracer duration (*)"
     },
 
     "light_bowgun": {
