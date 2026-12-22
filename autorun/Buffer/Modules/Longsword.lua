@@ -17,6 +17,7 @@ local SPIRIT_ROUNDSLASH = 13 -- Action index in category 2
 local IAI_LIMIT_SECONDS = 0.1 -- The Iai Spirit Slash's counter hitbox appears after a frame, this stops ignoring hits if it never does
 
 local counter_hitbox_seen = false
+local foresight_requested = false -- True until the requested Foresight Slash updates, or fails to start
 
 -- Check if a Foresight Slash would start and counter, these conditions aren't part of the command so has_command and is_accepted ignore them
 local function can_foresight_counter(character)
@@ -39,9 +40,23 @@ local function is_waiting_for_iai_hitbox(character, seconds)
     return true
 end
 
+-- The counter hitbox of a Foresight Slash with a red aura appears too late for quick attacks, so create it when the action first updates
+local function create_foresight_hitbox(action_address)
+    local character = Utils.get_master_character()
+    if not character or character:get_BaseActionController():get_CurrentAction():get_address() ~= action_address then return end
+    foresight_requested = false
+    character:get_field("_HunterMotionSupporter"):get_field("_BaseBasicMotionSeq"):set_field("_ActionTrg1", true)
+end
+
+-- A Foresight Slash is invincible once it starts, so there's no need to keep ignoring hits
+local function finish_foresight_request()
+    foresight_requested = false
+    return false
+end
+
 -- command is an app.PlayerCommand.TYPE, cancel_index is from app.motion_track.Wp03Cancel
 local IAI_SPIRIT_SLASH = { command = 27, cancel_index = 30, can_counter = function() return true end, keep_ignoring = is_waiting_for_iai_hitbox }
-local FORESIGHT_SLASH = { command = 32, cancel_index = 16, can_counter = can_foresight_counter }
+local FORESIGHT_SLASH = { command = 32, cancel_index = 16, can_counter = can_foresight_counter, keep_ignoring = finish_foresight_request }
 
 -- Get the counter that can be used in the current action, otherwise nil
 local function get_counter(character, operation)
@@ -63,6 +78,7 @@ local function select_move(character, operation)
             -- The action might have changed since the hit, and accepting a command doesn't check it
             if get_counter(current_character, current_operation) ~= counter then return end
             current_operation:get_CommandResult():enableCancelCommand(counter.command)
+            foresight_requested = counter == FORESIGHT_SLASH
         end,
         keep_ignoring = counter.keep_ignoring
     }
@@ -101,6 +117,10 @@ function Module.create_hooks()
         --? <KabutowariAuraLevel>k__BackingField -- The dropping from the sky attack, not sure what it does besides that it's associated with that
         --? _KijinChargeLv -- Not sure
 
+    end)
+
+    sdk.hook(sdk.find_type_definition("app.Wp03Action.cMikiriSlash"):get_method("doUpdate"), function(args)
+        if foresight_requested then create_foresight_hitbox(sdk.to_int64(args[2])) end
     end)
 
     -- Auto Counter, the weapon can count as sheathed during a Special Sheathe so that isn't checked
