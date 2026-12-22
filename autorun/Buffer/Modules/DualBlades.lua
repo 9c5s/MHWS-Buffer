@@ -1,6 +1,5 @@
 local ModuleBase = require("Buffer.Misc.ModuleBase")
 local Language = require("Buffer.Misc.Language")
-local Utils = require("Buffer.Misc.Utils")
 local HitReaction = require("Buffer.Misc.HitReaction")
 
 local Module = ModuleBase:new("dual_blades", {
