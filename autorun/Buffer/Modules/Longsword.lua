@@ -123,7 +123,7 @@ function Module.create_hooks()
         if foresight_requested then create_foresight_hitbox(sdk.to_int64(args[2])) end
     end)
 
-    -- Auto Counter, the weapon can count as sheathed during a Special Sheathe so that isn't checked
+    -- Auto Counter, the weapon counts as sheathed at the end of a Spirit Roundslash so that isn't checked
     HitReaction.register(WEAPON_LONG_SWORD, {
         is_enabled = function() return Module.data.auto_counter end,
         select_move = select_move
