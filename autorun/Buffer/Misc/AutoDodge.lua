@@ -9,7 +9,8 @@ local CANCEL_DODGE = 3 -- Cancel index of app.motion_track.WpCancelBase._Dodge, 
 local PAD_DODGE = 7 -- app.PlayerKey.PAD.DODGE
 local STAMINA_BASIC_DODGE, STAMINA_STEP_DODGE = 2, 3 -- app.HunterStaminaUseTrigger.TYPE_Fixed
 local WEAPON_LANCE, WEAPON_SWITCH_AXE, WEAPON_HEAVY_BOWGUN, WEAPON_LIGHT_BOWGUN = 6, 8, 12, 13 -- app.WeaponDef.TYPE
-local SWITCH_AXE_SWORD_MODE = 1 -- app.Wp08Def.MODE.SWORD
+local LAYER_BASE = 0 -- app.AppActionDef.LAYER.BASE
+local COMMAND_DODGE_NEUTRAL = 8 -- app.PlayerCommand.TYPE.DODGE_NEUTRAL
 local BOWGUN_CAN_STEP = 22 -- app.WeaponDef.CONTINUE_FLAG.WPGUN_CAN_STEP_DODGE
 
 -- Actions ("category:index") by app.WeaponDef.TYPE
@@ -37,21 +38,29 @@ local function is_countering(character)
         and character:get_field("_HunterMotionSupporter"):get_field("_BaseBasicMotionSeq"):get_field("_ActionFlag1")
 end
 
+-- Check if the current action is a Switch Axe attack that can be canceled into a sword mode dodge, idling and moving use the DODGE command instead
+local function is_sword_attack(operation)
+    local sword_dodge = ValueType.new(sdk.find_type_definition("ace.ACTION_ID"))
+    sword_dodge._Category, sword_dodge._Index = 2, 55
+    return operation:call("containsActionInCurrentBTableNoLock(ace.ACTION_ID, app.AppActionDef.LAYER, app.PlayerCommand.TYPE)",
+        sword_dodge, LAYER_BASE, COMMAND_DODGE_NEUTRAL)
+end
+
 -- Get the stamina use the game checks before a dodge, nil if it doesn't check
-local function get_stamina_use(character)
+local function get_stamina_use(character, operation)
     local weapon_type = character:get_WeaponType()
     if weapon_type == WEAPON_LANCE then return STAMINA_STEP_DODGE end
     if weapon_type == WEAPON_HEAVY_BOWGUN or weapon_type == WEAPON_LIGHT_BOWGUN then
         local can_step = character:call("checkWeaponContinueFlag(app.WeaponDef.CONTINUE_FLAG)", BOWGUN_CAN_STEP)
         return can_step and STAMINA_STEP_DODGE or STAMINA_BASIC_DODGE
     end
-    if weapon_type == WEAPON_SWITCH_AXE and character:get_WeaponHandling():call("get_Mode") == SWITCH_AXE_SWORD_MODE then return nil end
+    if weapon_type == WEAPON_SWITCH_AXE and is_sword_attack(operation) then return nil end
     if is_in_action(character, SLIDES) then return nil end
     return STAMINA_BASIC_DODGE
 end
 
-local function has_stamina(character)
-    local use = get_stamina_use(character)
+local function has_stamina(character, operation)
+    local use = get_stamina_use(character, operation)
     return not use or character:get_HunterStamina():call("checkStaminaEnough(app.HunterStaminaUseTrigger.TYPE_Fixed)", use)
 end
 
@@ -87,7 +96,7 @@ end
 --- @return table reaction
 function AutoDodge.new(options)
     local function can_dodge(character, operation)
-        if is_countering(character) or not has_stamina(character) then return false end
+        if is_countering(character) or not has_stamina(character, operation) then return false end
         for command = DODGE_COMMAND_FIRST, DODGE_COMMAND_LAST do
             if HitReaction.is_accepted(operation, command) then return true end
             if options.cancels_attacks() and HitReaction.has_command(operation, CANCEL_DODGE, command) then return true end
