@@ -55,6 +55,14 @@ local function has_stamina(character)
     return not use or character:get_HunterStamina():call("checkStaminaEnough(app.HunterStaminaUseTrigger.TYPE_Fixed)", use)
 end
 
+-- Set how long the game waits before it accepts a press of the dodge button, returns the previous delay
+local function set_dodge_delay(operation, seconds)
+    local controller = operation:get_CommandController()
+    local previous = controller:get_MergedVirtualInput():getLaggedKey(PAD_DODGE):get_LagTime()
+    controller:call("setKeyLagTime(app.PlayerKey.PAD, System.Single)", PAD_DODGE, seconds)
+    return previous
+end
+
 -- Add a single press of the dodge button, the game picks the dodge and its direction
 local function press_dodge(operation)
     local request = sdk.create_instance("app.PlayerDef.cAdditionalInputRequest")
@@ -87,9 +95,15 @@ function AutoDodge.new(options)
         return false
     end
 
+    local dodge_delay
     local dodge = {
-        start = press_dodge,
+        start = function(operation)
+            -- A few weapons have a delay, the attack would hit before the dodge starts
+            dodge_delay = set_dodge_delay(operation, 0)
+            press_dodge(operation)
+        end,
         apply = function(_, operation)
+            set_dodge_delay(operation, dodge_delay)
             if options.cancels_attacks() then cancel_into_dodge(operation) end
         end
     }
