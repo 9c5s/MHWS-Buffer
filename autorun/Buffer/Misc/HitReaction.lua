@@ -18,7 +18,14 @@ local START_FRAMES = 2 -- Invincibility starts at the end of the move's first fr
 local MAX_ATTEMPTS = 2 -- Requests in a row that can ignore hits without the move starting
 local RETRY_SECONDS = 0.15 -- A move protects the hunter for longer than this once it starts, so a request made sooner means the last move didn't start
 
-local weapons = {} -- Registered reactions by app.WeaponDef.TYPE or ANY_WEAPON
+-- Actions ("category:index") by app.WeaponDef.TYPE, a hit makes these counter while _ActionFlag1 is set
+local COUNTERS = {
+    [0] = { ["2:15"] = true, ["2:17"] = true }, -- Great Sword tackles
+    [5] = { ["2:21"] = true, ["2:22"] = true, ["2:23"] = true }, -- Hunting Horn hilt stabs
+    [8] = { ["2:31"] = true } -- Switch Axe counter rising slash
+}
+
+local weapons = {} -- Lists of registered reactions by app.WeaponDef.TYPE or ANY_WEAPON
 local hooks_created = false
 local ignoring = nil -- The requested move while hits are ignored: { operation = address, move = table, start_time = number, updates = number }
 local offset_operation = nil -- Address of the operation if an attack was offset since its last command update
@@ -39,8 +46,11 @@ local function is_enemy_attack(hit)
     return damage_type ~= DAMAGE_TYPE_NONE
 end
 
--- Check if the hunter will guard the hit, by letting the game write its decision to a temporary app.cHunterDamageInfo
-local function is_guarded(character, hit)
+--- Get how the hunter would guard a hit, by letting the game write its decision to a temporary app.cHunterDamageInfo
+--- @param character userdata The app.HunterCharacter
+--- @param hit userdata The app.HitInfo
+--- @return number reaction app.HunterDef.GUARD_REACTION
+function HitReaction.get_guard_reaction(character, hit)
     local info = sdk.create_instance("app.cHunterDamageInfo")
     local reference = ValueType.new(sdk.find_type_definition("System.UInt64")) -- The methods take the info by reference
     reference:write_qword(0, info:get_address())
@@ -48,7 +58,27 @@ local function is_guarded(character, hit)
     for _, method in ipairs({ "setupAttackerInfo", "checkForceDie", "checkGuard" }) do -- checkGuard needs the results of the others
         stock_damage:call(method, hit, reference)
     end
-    return info:get_field("_GuardReaction") ~= GUARD_REACTION_NONE
+    return info:get_field("_GuardReaction")
+end
+
+--- Get the current action of the hunter
+--- @param character userdata The app.HunterCharacter
+--- @return string action "category:index"
+function HitReaction.get_action(character)
+    local action = character:get_BaseActionController():get_CurrentActionID()
+    return string.format("%d:%d", action._Category, action._Index)
+end
+
+--- Get the app.motion_track.HunterBasic of the current action
+--- @param character userdata The app.HunterCharacter
+--- @return userdata
+function HitReaction.get_motion_track(character)
+    return character:get_field("_HunterMotionSupporter"):get_field("_BaseBasicMotionSeq")
+end
+
+local function is_countering(character)
+    local counters = COUNTERS[character:get_WeaponType()]
+    return counters and counters[HitReaction.get_action(character)] and HitReaction.get_motion_track(character):get_field("_ActionFlag1")
 end
 
 -- Check if the hunter has just offset an attack, the game gives hyper armor against its other hits
@@ -63,10 +93,10 @@ local function get_operation()
 end
 
 -- Request a move of the weapon if possible, returns true if it was requested
-local function start_move(character, weapon)
+local function start_move(character, weapon, hit)
     local operation = get_operation()
     if operation:get_StopBTable() then return false end
-    local move = weapon.select_move(character, operation)
+    local move = weapon.select_move(character, operation, hit)
     if not move then return false end
 
     local is_retry = os.clock() - stop_time < RETRY_SECONDS
@@ -77,12 +107,13 @@ local function start_move(character, weapon)
     return true
 end
 
--- Get the reactions that are turned on, the one of the equipped weapon comes first
+-- Get the reactions that are turned on, the ones of the equipped weapon come first
 local function get_enabled_reactions(character)
     local enabled = {}
     for _, weapon_type in ipairs({ character:get_WeaponType(), HitReaction.ANY_WEAPON }) do
-        local weapon = weapons[weapon_type]
-        if weapon and weapon.is_enabled(character) then enabled[#enabled + 1] = weapon end
+        for _, weapon in ipairs(weapons[weapon_type] or {}) do
+            if weapon.is_enabled(character) then enabled[#enabled + 1] = weapon end
+        end
     end
     return enabled
 end
@@ -101,12 +132,19 @@ local function try_react(hit)
         offset_operation = operation
         return false
     end
-    if ignoring and ignoring.operation == operation then return true end
-
     local character = Utils.get_master_character()
-    if offset_operation == operation or is_guarded(character, hit) or has_offset(character) then return false end
+    if ignoring and ignoring.operation == operation then
+        local is_ready = ignoring.move.is_ready
+        if not is_ready or not is_ready(character) then return true end
+        stop_ignoring()
+        attempts = 0 -- The move has started
+    end
+
+    if offset_operation == operation or has_offset(character) or is_countering(character) then return false end
+    local is_guarded = HitReaction.get_guard_reaction(character, hit) ~= GUARD_REACTION_NONE
     for _, weapon in ipairs(get_enabled_reactions(character)) do
-        if start_move(character, weapon) then return true end
+        local can_react = not is_guarded or (weapon.can_replace_guard and weapon.can_replace_guard(character))
+        if can_react and start_move(character, weapon, hit) then return true end
     end
     return false
 end
@@ -149,7 +187,12 @@ local function create_hooks()
         if not ignoring or address ~= ignoring.operation then return end
         local operation = sdk.to_managed_object(args[2])
         thread.get_hook_storage().operation = operation
-        if ignoring.updates == 0 and ignoring.move.start then ignoring.move.start(operation) end
+        local move = ignoring.move
+        if ignoring.updates == 0 then
+            if move.start then move.start(operation) end
+        elseif move.hold then
+            move.hold(operation)
+        end
     end, function(retval)
         local operation = thread.get_hook_storage().operation
         if operation then update_move(operation) end
@@ -158,14 +201,19 @@ local function create_hooks()
 end
 
 --- React to hits while a weapon is equipped (the hooks are created on the first call)
---- select_move returns the move to use for a hit, or nil to take the hit. A move has these functions:
+--- Reactions with the same weapon type are tried in the order they are registered
+--- select_move returns the move to use for a hit, or nil to not react. A move has these functions:
 ---   start(operation) - Optional, called once, before the next command update
 ---   apply(character, operation) - Called once, after that command update
+---   hold(operation) - Optional, called before the later command updates
 ---   keep_ignoring(character, seconds) - Optional, called after the later command updates, return true to keep ignoring hits
+---   is_ready(character) - Optional, called for the hits in the meantime, return true to stop ignoring them
+--- can_replace_guard is optional, return true to also react to hits the game would guard
 --- @param weapon_type number app.WeaponDef.TYPE or HitReaction.ANY_WEAPON
---- @param weapon table { is_enabled = function(character) -> boolean, select_move = function(character, operation) -> table|nil }
+--- @param weapon table { is_enabled = function(character) -> boolean, select_move = function(character, operation, hit) -> table|nil, can_replace_guard = (function(character) -> boolean)|nil }
 function HitReaction.register(weapon_type, weapon)
-    weapons[weapon_type] = weapon
+    weapons[weapon_type] = weapons[weapon_type] or {}
+    table.insert(weapons[weapon_type], weapon)
     if hooks_created then return end
     hooks_created = true
     create_hooks()
