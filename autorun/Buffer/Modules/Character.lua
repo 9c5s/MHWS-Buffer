@@ -2,6 +2,7 @@ local ModuleBase = require("Buffer.Misc.ModuleBase")
 local Language = require("Buffer.Misc.Language")
 local Utils = require("Buffer.Misc.Utils")
 local HitReaction = require("Buffer.Misc.HitReaction")
+local AutoPerfectGuard = require("Buffer.Misc.AutoPerfectGuard")
 local AutoDodge = require("Buffer.Misc.AutoDodge")
 
 local Module = ModuleBase:new("character", {
@@ -90,6 +91,8 @@ local Module = ModuleBase:new("character", {
     invincible = false,
     auto_dodge = false,
     auto_dodge_cancel = false,
+    auto_perfect_guard = false,
+    auto_perfect_guard_cancel = false,
     unlimited_sharpness = false,
     unlimited_consumables = false,
     unlimited_slingers = false,
@@ -619,6 +622,12 @@ function Module.create_hooks()
         end
     end)
 
+    -- Auto Perfect Guard, registered before Auto Dodge to be tried first
+    HitReaction.register(HitReaction.ANY_WEAPON, AutoPerfectGuard.new({
+        is_enabled = function() return Module.data.auto_perfect_guard end,
+        cancels_attacks = function() return Module.data.auto_perfect_guard_cancel end
+    }))
+
     -- Auto Dodge
     HitReaction.register(HitReaction.ANY_WEAPON, AutoDodge.new({
         is_enabled = function() return Module.data.auto_dodge end,
@@ -885,6 +894,13 @@ function Module.add_ui()
         any_changed = any_changed or changed
         if Module.data.auto_dodge then
             changed, Module.data.auto_dodge_cancel = imgui.checkbox(Language.get(languagePrefix .. "auto_dodge_cancel"), Module.data.auto_dodge_cancel)
+            any_changed = any_changed or changed
+        end
+
+        changed, Module.data.auto_perfect_guard = imgui.checkbox(Language.get(languagePrefix .. "auto_perfect_guard"), Module.data.auto_perfect_guard)
+        any_changed = any_changed or changed
+        if Module.data.auto_perfect_guard then
+            changed, Module.data.auto_perfect_guard_cancel = imgui.checkbox(Language.get(languagePrefix .. "auto_perfect_guard_cancel"), Module.data.auto_perfect_guard_cancel)
             any_changed = any_changed or changed
         end
 

@@ -170,6 +170,8 @@
         "invincible_tooltip": "You will not take any damage, knockback, flinch, or be affected by any status ailments.",
         "auto_dodge": "Auto dodge",
         "auto_dodge_cancel": "Cancel attacks to auto dodge",
+        "auto_perfect_guard": "Auto perfect guard",
+        "auto_perfect_guard_cancel": "Cancel attacks to auto perfect guard",
         "unlimited_sharpness": "Unlimited Sharpness",
         "unlimited_consumables": "Unlimited Consumables",
         "unlimited_slingers": "Unlimited Slinger Ammo",

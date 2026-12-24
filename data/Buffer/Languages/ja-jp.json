@@ -171,6 +171,8 @@
         "invincible_tooltip": "ダメージ、ノックバック、ひるみ、状態異常を受けません。",
         "auto_dodge": "自動回避",
         "auto_dodge_cancel": "攻撃を中断して自動回避",
+        "auto_perfect_guard": "自動ジャストガード",
+        "auto_perfect_guard_cancel": "攻撃を中断して自動ジャストガード",
         "unlimited_sharpness": "斬れ味無限",
         "unlimited_consumables": "消費アイテム無限",
         "unlimited_slingers": "スリンガー弾無限",

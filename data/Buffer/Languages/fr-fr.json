@@ -171,6 +171,8 @@
         "invincible_tooltip": "Vous ne subissez aucun dégât, aucune projection, aucun recul et aucune altération d'état.",
         "auto_dodge": "Esquive automatique",
         "auto_dodge_cancel": "Annuler les attaques pour esquiver automatiquement",
+        "auto_perfect_guard": "Garde parfaite automatique",
+        "auto_perfect_guard_cancel": "Annuler les attaques pour effectuer une garde parfaite automatiquement",
         "unlimited_sharpness": "Tranchant illimité",
         "unlimited_consumables": "Consommables illimités",
         "unlimited_slingers": "Munitions de lance-pierre illimitées",

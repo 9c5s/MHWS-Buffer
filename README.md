@@ -27,6 +27,7 @@ Supercharge gameplay with max health, stamina, invincibility, instant cooldowns,
 ### Other
 - Invincible  
 - Auto dodge, Cancel attacks to auto dodge  
+- Auto perfect guard, Cancel attacks to auto perfect guard  
 - Unlimited sharpness  
 - Unlimited consumables  
 - Unlimited slinger ammo  

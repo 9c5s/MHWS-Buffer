@@ -171,6 +171,8 @@
         "invincible_tooltip": "你不會受到任何傷害、擊退、畏縮，或被任何異常狀態影響",
         "auto_dodge": "自動迴避",
         "auto_dodge_cancel": "取消攻擊以自動迴避",
+        "auto_perfect_guard": "自動精準防禦",
+        "auto_perfect_guard_cancel": "取消攻擊以自動精準防禦",
         "unlimited_sharpness": "無限鋒利度",
         "unlimited_consumables": "無限消耗品",
         "unlimited_slingers": "無限彈藥",

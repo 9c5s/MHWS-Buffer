@@ -171,6 +171,8 @@
         "invincible_tooltip": "Unverwundbar gegen Schaden, aber nicht gegen Sturzschaden.",
         "auto_dodge": "Automatisches Ausweichen",
         "auto_dodge_cancel": "Angriffe für automatisches Ausweichen abbrechen",
+        "auto_perfect_guard": "Automatisches perfektes Blocken",
+        "auto_perfect_guard_cancel": "Angriffe für automatisches perfektes Blocken abbrechen",
         "unlimited_sharpness": "Unbegrenzte Schaerfe",
         "unlimited_consumables": "Unbegrenzte Verbrauchsmaterialien",
         "unlimited_slingers": "Unbegrenzte Schleudermunition",
