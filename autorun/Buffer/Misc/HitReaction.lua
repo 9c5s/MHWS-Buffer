@@ -9,12 +9,10 @@ local HitReaction = {
 local HIT_SUCCESS, HIT_PASS = 0, 2 -- app.Hit.RESULT, PASS doesn't register the hit so the same attack is reported again while it overlaps
 local DAMAGE_TYPE_NONE, DAMAGE_TYPE_GESTURE = -1, 5 -- app.HitDef.DAMAGE_TYPE, GESTURE makes the hunter react to a nearby attack without being interrupted
 local CONDITION_NONE = 0 -- app.HitDef.CONDITION.NONE
-local GUARD_TYPE_UNGUARDABLE, GUARD_TYPE_SKILL, GUARD_TYPE_SKILL_ALL_RANGE = 2, 3, 4 -- app.Hit.GUARD_TYPE
+local GUARD_REACTION_NONE = 0 -- app.HunterDef.GUARD_REACTION.NONE
 local LAYER_OFFSET = 18 -- app.CollisionFilter.LAYER.ATTACK_PARRY_GET, the hitbox of an offset attack
 local OFFSET_NONE = 0 -- app.HunterDef.PARRY_STATE.NONE
-local STATUS_GUARD, STATUS_POWER_GUARD, STATUS_PERFECT_GUARD, STATUS_HYPER_ARMOR = 2, 3, 4, 8 -- app.HunterDef.STATUS_FLAG
-local SKILL_GUARD_UP = 28 -- app.HunterDef.Skill.HunterSkill_027
-local WEAPON_LANCE = 6 -- app.WeaponDef.TYPE.LANCE
+local STATUS_HYPER_ARMOR = 8 -- app.HunterDef.STATUS_FLAG.HYPER_ARMOR
 local LAYER_BASE = 0 -- app.AppActionDef.LAYER.BASE
 local START_FRAMES = 2 -- Invincibility starts at the end of the move's first frame, so hits are ignored until the next frame
 local MAX_ATTEMPTS = 2 -- Requests in a row that can ignore hits without the move starting
@@ -23,6 +21,7 @@ local RETRY_SECONDS = 0.15 -- A move protects the hunter for longer than this on
 local weapons = {} -- Registered reactions by app.WeaponDef.TYPE or ANY_WEAPON
 local hooks_created = false
 local ignoring = nil -- The requested move while hits are ignored: { operation = address, move = table, start_time = number, updates = number }
+local offset_operation = nil -- Address of the operation if an attack was offset since its last command update
 local stop_time = -math.huge -- When hits stopped being ignored
 local attempts = 0
 
@@ -40,32 +39,22 @@ local function is_enemy_attack(hit)
     return damage_type ~= DAMAGE_TYPE_NONE
 end
 
-local function has_status(character, status)
-    return character:call("checkHunterStatusFlag(app.HunterDef.STATUS_FLAG)", status)
-end
-
--- Check if the hunter is guarding against the hit, with the same conditions as app.cHunterStockDamage.checkGuard
+-- Check if the hunter will guard the hit, by letting the game write its decision to a temporary app.cHunterDamageInfo
 local function is_guarded(character, hit)
-    local is_power_guard = has_status(character, STATUS_POWER_GUARD)
-    if not is_power_guard and not has_status(character, STATUS_GUARD) and not has_status(character, STATUS_PERFECT_GUARD) then return false end
-
-    local guard_type = hit:get_AttackData():get_field("_GuardType")
-    if guard_type == GUARD_TYPE_UNGUARDABLE then return false end
-    if (guard_type == GUARD_TYPE_SKILL or guard_type == GUARD_TYPE_SKILL_ALL_RANGE)
-        and not character:get_HunterSkill():call("checkSkillActive(app.HunterDef.Skill)", SKILL_GUARD_UP) then
-        return false
+    local info = sdk.create_instance("app.cHunterDamageInfo")
+    local reference = ValueType.new(sdk.find_type_definition("System.UInt64")) -- The methods take the info by reference
+    reference:write_qword(0, info:get_address())
+    local stock_damage = character:get_field("_StockDamage")
+    for _, method in ipairs({ "setupAttackerInfo", "checkForceDie", "checkGuard" }) do -- checkGuard needs the results of the others
+        stock_damage:call(method, hit, reference)
     end
-
-    local weapon_type = character:get_WeaponType()
-    local params = sdk.get_managed_singleton("app.PlayerManager"):get_Catalog():call("getWeaponActionParam(app.WeaponDef.TYPE)", weapon_type)
-    local degree = params:get_field(is_power_guard and weapon_type == WEAPON_LANCE and "_PowerGuardDegree" or "_GuardDegree")
-    local direction = character:get_WeaponHandling():call("getOverwriteGuardDir")
-    return sdk.find_type_definition("app.HunterUtil"):get_method("isValidGuardDeg"):call(nil, hit, degree, direction)
+    return info:get_field("_GuardReaction") ~= GUARD_REACTION_NONE
 end
 
 -- Check if the hunter has just offset an attack, the game gives hyper armor against its other hits
 local function has_offset(character)
-    return has_status(character, STATUS_HYPER_ARMOR) and character:get_WeaponHandling():call("get_ParryState") ~= OFFSET_NONE
+    return character:call("checkHunterStatusFlag(app.HunterDef.STATUS_FLAG)", STATUS_HYPER_ARMOR)
+        and character:get_WeaponHandling():call("get_ParryState") ~= OFFSET_NONE
 end
 
 -- Get the app.cHunterOperation of the master player
@@ -106,16 +95,16 @@ end
 -- React to the hit if possible, returns true if the hit should be ignored
 local function try_react(hit)
     if not is_enemy_attack(hit) then return false end
+    -- The hunter is created again when changing areas, which leaves the previous operation behind
+    local operation = get_operation():get_address()
     if hit:get_CollisionLayer() == LAYER_OFFSET then
-        -- Canceling into a move requested by another hit of the attack would interrupt the offset
-        if ignoring then stop_ignoring() end
+        offset_operation = operation
         return false
     end
-    -- The hunter is created again when changing areas, which leaves the previous operation behind
-    if ignoring and ignoring.operation == get_operation():get_address() then return true end
+    if ignoring and ignoring.operation == operation then return true end
 
     local character = Utils.get_master_character()
-    if is_guarded(character, hit) or has_offset(character) then return false end
+    if offset_operation == operation or is_guarded(character, hit) or has_offset(character) then return false end
     for _, weapon in ipairs(get_enabled_reactions(character)) do
         if start_move(character, weapon) then return true end
     end
@@ -136,12 +125,13 @@ end
 
 local function create_hooks()
     sdk.hook(sdk.find_type_definition("app.HunterCharacter"):get_method("doHit_DamagePreProcess"), function(args)
-        -- True if the hitbox of a perfect dodge or a counter was hit, ignoring it would prevent them
-        if sdk.to_int64(args[4]) & 0xFF ~= 0 then return end
+        local hit = sdk.to_managed_object(args[3])
+        -- True if the hitbox of a perfect dodge, a counter or an offset shot was hit, ignoring the first two would prevent them
+        if sdk.to_int64(args[4]) & 0xFF ~= 0 and hit:get_CollisionLayer() ~= LAYER_OFFSET then return end
         local character = Utils.get_master_character()
         if not character or character:get_address() ~= sdk.to_int64(args[2]) then return end
         if #get_enabled_reactions(character) == 0 then return end
-        thread.get_hook_storage().hit = sdk.to_managed_object(args[3])
+        thread.get_hook_storage().hit = hit
     end, function(retval)
         local hit = thread.get_hook_storage().hit
         if not hit or sdk.to_int64(retval) & 0xFFFFFFFF ~= HIT_SUCCESS then return retval end
@@ -150,7 +140,13 @@ local function create_hooks()
     end)
 
     sdk.hook(sdk.find_type_definition("app.cHunterOperation"):get_method("updateCommand"), function(args)
-        if not ignoring or sdk.to_int64(args[2]) ~= ignoring.operation then return end
+        local address = sdk.to_int64(args[2])
+        if offset_operation == address then
+            offset_operation = nil
+            -- Starting a move requested by another hit of the attack would interrupt the offset
+            if ignoring then stop_ignoring() end
+        end
+        if not ignoring or address ~= ignoring.operation then return end
         local operation = sdk.to_managed_object(args[2])
         thread.get_hook_storage().operation = operation
         if ignoring.updates == 0 and ignoring.move.start then ignoring.move.start(operation) end
