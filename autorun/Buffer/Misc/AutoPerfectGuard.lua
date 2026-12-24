@@ -10,14 +10,17 @@ local CANCEL_GUARD = 8 -- Cancel index of app.motion_track.WpCancelBase._Guard, 
 local PAD_ATTACK_SP = 2 -- app.PlayerKey.PAD.ATTACK_SP
 local WEAPON_LANCE, WEAPON_HEAVY_BOWGUN = 6, 12 -- app.WeaponDef.TYPE
 local STATUS_PERFECT_GUARD = 4 -- app.HunterDef.STATUS_FLAG.TECHNICAL_GUARD, set during the first moments of a guard
-local PERFECT_GUARD_REACTIONS = { [4] = true, [5] = true } -- app.HunterDef.GUARD_REACTION, TECHNICAL and TECHNICAL_M
+local PERFECT_GUARD_REACTIONS = { [4] = true, [5] = true, [6] = true } -- app.HunterDef.GUARD_REACTION, TECHNICAL, TECHNICAL_M and BLOCK (a Power Clash)
+local FLAG_DISABLE_GUARD_START = 65 -- app.HunterDef.BTABLE_COMMAND_FLAG.DISABLE_GUARD_START, set while the Heavy Bowgun shoots
 local LAYER_BASE = 0 -- app.AppActionDef.LAYER.BASE
 local ACTION_GUARD, ACTION_LANCE_CANCEL_GUARD = "1:141", "2:68"
-local START_LIMIT_SECONDS = 0.1 -- A guard can perfectly guard within a few frames, this stops ignoring hits if it never does
+local START_LIMIT_SECONDS = 0.15 -- A guard can perfectly guard within a few frames, this stops ignoring hits if it never does
 
 -- Actions ("category:index") of a guard, from its start to the reactions to guarded hits
 local GUARD_ACTIONS = {}
 for index = 141, 149 do GUARD_ACTIONS["1:" .. index] = true end
+
+local is_laser_guard = sdk.find_type_definition("app.HunterUtil"):get_method("isLaserGuardShellObject")
 
 local function is_perfect_guarding(character)
     return character:call("checkHunterStatusFlag(app.HunterDef.STATUS_FLAG)", STATUS_PERFECT_GUARD)
@@ -27,6 +30,8 @@ end
 local function can_perfect_guard(character, hit)
     -- The game has already decided that it won't be
     if is_perfect_guarding(character) then return false end
+    -- Lasers can't be perfectly guarded, and the game would remember this one as guarded
+    if is_laser_guard:call(nil, hit:get_AttackObj(), character:get_WeaponType()) then return false end
     local status_flags = character:get_HunterStatus():get_HunterStatusFlag()
     status_flags:call("on(System.UInt32)", STATUS_PERFECT_GUARD)
     local reaction = HitReaction.get_guard_reaction(character, hit)
@@ -61,15 +66,21 @@ local function is_guarding_by_itself(character)
     return character:get_WeaponType() == WEAPON_HEAVY_BOWGUN and not GUARD_ACTIONS[HitReaction.get_action(character)]
 end
 
+-- Check if the game would start a guard right now
+local function can_guard_now(character, operation, command)
+    return HitReaction.is_accepted(operation, command)
+        and not character:call("checkHunterBTableCommandFlag(app.HunterDef.BTABLE_COMMAND_FLAG)", FLAG_DISABLE_GUARD_START)
+end
+
 --- Create the reaction, to pass to HitReaction.register
 --- @param options table { is_enabled = function() -> boolean, cancels_attacks = function() -> boolean }
 --- @return table reaction
 function AutoPerfectGuard.new(options)
     -- Get the command that starts a guard in the current action, nil if it can't be used
-    local function get_guard_command(operation)
+    local function get_guard_command(character, operation)
         for _, command in ipairs(GUARD_COMMANDS) do
             if HitReaction.has_command(operation, CANCEL_GUARD, command) then
-                return (options.cancels_attacks() or HitReaction.is_accepted(operation, command)) and command or nil
+                return (options.cancels_attacks() or can_guard_now(character, operation, command)) and command or nil
             end
         end
         return nil
@@ -79,11 +90,13 @@ function AutoPerfectGuard.new(options)
         local guard = {
             apply = function(character, operation)
                 -- The action might have changed since the hit, and accepting a command doesn't check it
-                if get_guard_command(operation) ~= command then return end
+                if get_guard_command(character, operation) ~= command then return end
                 if character:get_WeaponType() == WEAPON_LANCE and not HitReaction.is_accepted(operation, command) then
                     -- The Lance checks if the attack can be canceled on its own
                     request_lance_guard(character)
                 else
+                    -- The game skips the guard while this is set, even if its command is accepted
+                    character:call("offHunterBTableCommandFlag(app.HunterDef.BTABLE_COMMAND_FLAG)", FLAG_DISABLE_GUARD_START)
                     operation:get_CommandResult():enableCancelCommand(command)
                 end
             end,
@@ -101,7 +114,7 @@ function AutoPerfectGuard.new(options)
         is_enabled = function(character) return options.is_enabled() and character:get_IsWeaponOn() end,
         can_replace_guard = is_guarding_by_itself,
         select_move = function(character, operation, hit)
-            local command = get_guard_command(operation)
+            local command = get_guard_command(character, operation)
             if command and can_perfect_guard(character, hit) then return create_guard(command) end
             return nil
         end
