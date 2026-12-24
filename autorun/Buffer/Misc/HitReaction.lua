@@ -15,7 +15,7 @@ local OFFSET_NONE = 0 -- app.HunterDef.PARRY_STATE.NONE
 local STATUS_HYPER_ARMOR = 8 -- app.HunterDef.STATUS_FLAG.HYPER_ARMOR
 local LAYER_BASE = 0 -- app.AppActionDef.LAYER.BASE
 local START_FRAMES = 2 -- Invincibility starts at the end of the move's first frame, so hits are ignored until the next frame
-local MAX_ATTEMPTS = 2 -- Requests in a row that can ignore hits without the move starting
+local MAX_ATTEMPTS = 2 -- Requests in a row that can ignore hits without the move of a reaction starting
 local RETRY_SECONDS = 0.15 -- A move protects the hunter for longer than this once it starts, so a request made sooner means the last move didn't start
 
 -- Actions ("category:index") by app.WeaponDef.TYPE, a hit makes these counter while _ActionFlag1 is set
@@ -30,7 +30,7 @@ local hooks_created = false
 local ignoring = nil -- The requested move while hits are ignored: { operation = address, move = table, start_time = number, updates = number }
 local offset_operation = nil -- Address of the operation if an attack was offset since its last command update
 local stop_time = -math.huge -- When hits stopped being ignored
-local attempts = 0
+local attempts = {} -- Requests in a row by reaction, one that can't start its move leaves the hits to the next one
 
 -- Check if the hit is an attack from a monster or the environment that is worth reacting to
 local function is_enemy_attack(hit)
@@ -96,13 +96,13 @@ end
 local function start_move(character, weapon, hit)
     local operation = get_operation()
     if operation:get_StopBTable() then return false end
+    if os.clock() - stop_time >= RETRY_SECONDS then attempts = {} end
+    local count = attempts[weapon] or 0
+    if count >= MAX_ATTEMPTS then return false end
     local move = weapon.select_move(character, operation, hit)
     if not move then return false end
 
-    local is_retry = os.clock() - stop_time < RETRY_SECONDS
-    if is_retry and attempts >= MAX_ATTEMPTS then return false end
-    attempts = is_retry and attempts + 1 or 1
-
+    attempts[weapon] = count + 1
     ignoring = { operation = operation:get_address(), move = move, start_time = os.clock(), updates = 0 }
     return true
 end
@@ -137,7 +137,7 @@ local function try_react(hit)
         local is_ready = ignoring.move.is_ready
         if not is_ready or not is_ready(character) then return true end
         stop_ignoring()
-        attempts = 0 -- The move has started
+        attempts = {} -- The move has started
     end
 
     if offset_operation == operation or has_offset(character) or is_countering(character) then return false end
