@@ -12,6 +12,7 @@ local WEAPON_LANCE, WEAPON_SWITCH_AXE, WEAPON_HEAVY_BOWGUN, WEAPON_LIGHT_BOWGUN 
 local LAYER_BASE = 0 -- app.AppActionDef.LAYER.BASE
 local COMMAND_DODGE_NEUTRAL = 8 -- app.PlayerCommand.TYPE.DODGE_NEUTRAL
 local BOWGUN_CAN_STEP = 22 -- app.WeaponDef.CONTINUE_FLAG.WPGUN_CAN_STEP_DODGE
+local PHASE_1, PHASE_2 = 0, 1 -- app.HunterDef.ACTION_PHASE
 
 -- Actions ("category:index") by app.WeaponDef.TYPE
 local COUNTERS = { -- A hit makes these counter while _ActionFlag1 is set
@@ -19,23 +20,33 @@ local COUNTERS = { -- A hit makes these counter while _ActionFlag1 is set
     [5] = { ["2:21"] = true, ["2:22"] = true, ["2:23"] = true }, -- Hunting Horn hilt stabs
     [WEAPON_SWITCH_AXE] = { ["2:31"] = true } -- Counter rising slash
 }
-local SLIDES = { -- The game doesn't check stamina when dodging out of these
-    [1] = { ["2:40"] = true, ["2:41"] = true, ["2:42"] = true, ["2:43"] = true, ["2:44"] = true, ["2:45"] = true, ["2:46"] = true },
+local SLIDES = { -- The game doesn't check stamina when dodging out of these, or only during one phase of the action
+    [1] = { ["2:40"] = true, ["2:41"] = PHASE_1, ["2:42"] = PHASE_1, ["2:43"] = true, ["2:44"] = true, ["2:45"] = PHASE_1, ["2:46"] = PHASE_1 },
     [2] = { ["2:35"] = true, ["2:39"] = true },
     [7] = { ["1:7"] = true, ["2:61"] = true, ["2:62"] = true, ["2:63"] = true, ["2:64"] = true },
-    [9] = { ["2:51"] = true, ["2:52"] = true, ["2:53"] = true, ["2:54"] = true, ["2:55"] = true, ["2:56"] = true }
+    [9] = { ["2:51"] = true, ["2:52"] = true, ["2:53"] = true, ["2:54"] = PHASE_2, ["2:55"] = PHASE_2, ["2:56"] = PHASE_2 }
 }
 
-local function is_in_action(character, actions_by_weapon)
+-- Get the value of the current action, nil if it isn't listed
+local function find_action(character, actions_by_weapon)
     local actions = actions_by_weapon[character:get_WeaponType()]
-    if not actions then return false end
+    if not actions then return nil end
     local action = character:get_BaseActionController():get_CurrentActionID()
-    return actions[string.format("%d:%d", action._Category, action._Index)] == true
+    return actions[string.format("%d:%d", action._Category, action._Index)]
+end
+
+-- Get the app.motion_track.HunterBasic of the current action
+local function get_motion_track(character)
+    return character:get_field("_HunterMotionSupporter"):get_field("_BaseBasicMotionSeq")
 end
 
 local function is_countering(character)
-    return is_in_action(character, COUNTERS)
-        and character:get_field("_HunterMotionSupporter"):get_field("_BaseBasicMotionSeq"):get_field("_ActionFlag1")
+    return find_action(character, COUNTERS) and get_motion_track(character):get_field("_ActionFlag1")
+end
+
+local function is_sliding(character)
+    local phase = find_action(character, SLIDES)
+    return phase == true or (phase and get_motion_track(character):get_field("_ActionPhase") == phase)
 end
 
 -- Check if the current action is a Switch Axe attack that can be canceled into a sword mode dodge, idling and moving use the DODGE command instead
@@ -55,7 +66,7 @@ local function get_stamina_use(character, operation)
         return can_step and STAMINA_STEP_DODGE or STAMINA_BASIC_DODGE
     end
     if weapon_type == WEAPON_SWITCH_AXE and is_sword_attack(operation) then return nil end
-    if is_in_action(character, SLIDES) then return nil end
+    if is_sliding(character) then return nil end
     return STAMINA_BASIC_DODGE
 end
 
